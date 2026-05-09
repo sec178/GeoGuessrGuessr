@@ -62,16 +62,17 @@ with st.sidebar:
     st.divider()
 
     st.subheader("API Key")
-    if not _get_api_key():
-        st.text_input(
-            "Anthropic API Key",
-            type="password",
-            placeholder="sk-ant-...",
-            key="api_key",
-            help="Get your key at console.anthropic.com",
-        )
-    else:
-        st.success("API key loaded.", icon="🔑")
+    st.caption(
+        "Each user brings their own [Anthropic API key](https://console.anthropic.com). "
+        "Your key is never stored — it lives only in this browser session."
+    )
+    st.text_input(
+        "Anthropic API Key",
+        type="password",
+        placeholder="sk-ant-...",
+        key="api_key",
+        help="Get your key at console.anthropic.com",
+    )
 
 # ---------------------------------------------------------------------------
 # Session state init
@@ -128,7 +129,7 @@ if image_id != st.session_state["image_id"]:
 
     api_key = _get_api_key()
     if not api_key:
-        st.warning("Enter your Anthropic API key in the sidebar to analyze images.")
+        st.warning("👈 Enter your Anthropic API key in the sidebar to analyze images.")
         st.stop()
 
     with st.spinner("Analyzing image…"):
@@ -137,7 +138,11 @@ if image_id != st.session_state["image_id"]:
             st.session_state["result"] = analyze_image(image_bytes, media_type, api_key=api_key)
         except Exception as e:
             st.session_state["image_id"] = None  # allow retry on next re-run
-            st.error(f"Analysis failed: {e}")
+            err = str(e)
+            if "rate_limit" in err.lower() or "429" in err or "quota" in err.lower():
+                st.error("API rate limit reached. Enter a different Anthropic API key in the sidebar to continue.")
+            else:
+                st.error(f"Analysis failed: {e}")
             st.stop()
 
 result: GuessResult = st.session_state["result"]
