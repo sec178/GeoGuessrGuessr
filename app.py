@@ -136,11 +136,15 @@ if image_id != st.session_state["image_id"]:
             media_type = "image/png" if (image_id or "").startswith("pasted_") or (image_id or "").lower().endswith(".png") else "image/jpeg"
             st.session_state["result"] = analyze_image(image_bytes, media_type, api_key=api_key)
         except Exception as e:
+            st.session_state["image_id"] = None  # allow retry on next re-run
             st.error(f"Analysis failed: {e}")
             st.stop()
 
 result: GuessResult = st.session_state["result"]
 display_bytes = st.session_state["image_bytes"]
+
+if result is None:
+    st.stop()
 
 # ---------------------------------------------------------------------------
 # Results layout
